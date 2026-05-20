@@ -1,372 +1,807 @@
-# Hướng dẫn hoàn thiện dự án Kem's Flower
+# Guideline phát triển dự án Kem's Flower
 
-## Mục tiêu
-Xây dựng website bán hoa `Kem's Flower` bằng Laravel và mô hình MVC, sử dụng MySQL làm database. Hướng dẫn này tập trung vào:
-- Thiết kế hệ thống chuẩn
-- Áp dụng Dependency Injection, Service/Repository Pattern, Strategy Pattern
-- Tách bạch trách nhiệm (Separation of Concerns)
-- Chuẩn bị cho triển khai AWS
+## 1. Mục tiêu của tài liệu này
 
+Tài liệu này không chỉ nói "cần làm gì", mà còn trả lời rõ:
 
-## 1. Chuẩn bị và xác định phạm vi
+- Làm theo thứ tự nào để project phát triển có kiểm soát.
+- Vì sao cần tách lớp theo MVC + Service + Repository.
+- Khi nào dùng Dependency Injection, Strategy Pattern, Event/Listener, Policy.
+- Cách thiết kế method/function để code sạch, dễ test, dễ mở rộng.
+- Cách chuẩn bị project ngay từ đầu để sau này lên AWS không phải đập đi làm lại.
 
-### 1.1. Khung chức năng chính
-- Trang chủ hiển thị hoa nổi bật, danh mục, không gian bài viết
-- Trang danh mục sản phẩm và trang chi tiết sản phẩm
-- Giỏ hàng và thanh toán
-- Quản lý đơn hàng và lịch sử mua hàng
-- Quản trị sản phẩm, đơn hàng, danh mục
-- Đăng ký/đăng nhập, tài khoản người dùng, yêu thích
+Project này phù hợp với mục tiêu học nâng cao vì nó có đủ:
 
-### 1.2. Kiến trúc tổng quan
-- Model: lưu trữ logic dữ liệu và mối quan hệ
-- View: Blade templates để hiển thị giao diện
-- Controller: điều phối request, gọi service và trả về response
-- Service Layer: xử lý business logic
-- Repository Layer: cất logic truy vấn dữ liệu
+- CRUD
+- query logic
+- business flow
+- giao dịch đơn hàng
+- background jobs
+- authorization
+- storage
+- deployment
 
-### 1.3. Nguyên tắc chuyên nghiệp
-- SOLID: nhất quán với trách nhiệm đơn, mở rộng dễ dàng
-- DRY: tránh lặp code
-- KISS: giữ kiến trúc đơn giản và vệ sinh
-- TDD/Testing: viết test cho logic cốt lõi
+## 2. Đánh giá hiện trạng repository
 
+Hiện tại codebase đang ở trạng thái skeleton:
 
-## 2. Thiết kế cơ sở dữ liệu MySQL
+- Có Laravel 13 cơ bản
+- `routes/web.php` mới chỉ có route `/`
+- `app/` mới chỉ có `Controller`, `User`, `AppServiceProvider`
+- Chưa có domain classes cho `Product`, `Category`, `Order`, `Cart`
 
-### 2.1. Các bảng dữ liệu chính
+Điều này là tốt, vì bạn đang ở điểm rất sạch để dựng kiến trúc chuẩn từ đầu.
+
+## 3. Cách chia vai trò tài liệu cho chuyên nghiệp
+
+Hiện bạn đã tạo 4 file là đúng hướng, nhưng nên phân vai rõ hơn:
+
+- `README.md`
+  - giới thiệu project
+  - cách setup
+  - tech stack
+  - bản đồ tài liệu
+- `GUIDELINE.md`
+  - kiến trúc
+  - tiêu chuẩn code
+  - cách triển khai từng module
+  - giải thích pattern và design decisions
+- `ROADMAP.md`
+  - timeline theo phase/tuần
+  - milestone, output, risk
+- `CHECKLIST.md`
+  - các việc có thể tick
+  - Definition of Done
+  - checklist trước khi merge hoặc deploy
+
+Vấn đề của version cũ là:
+
+- `README`, `GUIDELINE`, `ROADMAP` đang trùng nội dung khá nhiều
+- phần giải thích "vì sao dùng pattern" còn ngắn
+- chưa bám sát trạng thái thực tế của repo
+- thiếu tiêu chí hoàn thành cho từng bước
+- chưa chỉ ra trade-off giữa "Laravel way" và "enterprise style"
+
+## 4. Nguyên tắc kiến trúc cho project này
+
+### 4.1. Dùng MVC nhưng không nhồi business logic vào Controller
+
+Mục tiêu:
+
+- Controller mỏng
+- Business logic tập trung ở Service
+- Query phức tạp tập trung ở Repository
+- Validation tách qua Form Request
+
+Luồng chuẩn:
+
+1. Request vào route
+2. Controller nhận request
+3. Form Request validate dữ liệu
+4. Controller gọi service
+5. Service dùng repository/model để xử lý nghiệp vụ
+6. Controller trả về view hoặc redirect
+
+### 4.2. Khi nào nên dùng Service Layer
+
+Nên dùng Service khi:
+
+- Có nhiều bước xử lý nghiệp vụ trong một use case
+- Một flow chạm nhiều model
+- Cần transaction
+- Cần tái sử dụng logic ở nhiều controller
+- Cần test riêng logic nghiệp vụ
+
+Ví dụ nên đặt trong service:
+
+- thêm sản phẩm vào giỏ
+- tính tổng đơn hàng
+- áp coupon
+- tạo order từ cart
+- chọn payment gateway
+- cập nhật trạng thái đơn hàng
+
+Ví dụ không cần đưa vào service:
+
+- lấy danh sách category đơn giản cho dropdown
+- query quá nhỏ, chỉ dùng một lần và rất rõ nghĩa
+
+### 4.3. Khi nào nên dùng Repository Pattern
+
+Repository trong Laravel là chủ đề dễ bị lạm dụng, nên dùng có chủ đích.
+
+Nên dùng khi:
+
+- Có query phức tạp cần gom về một chỗ
+- Muốn ẩn chi tiết Eloquent khỏi service
+- Muốn mock dependency dễ hơn trong unit test
+- Có khả năng đổi data source hoặc query strategy sau này
+
+Không nhất thiết dùng repository cho mọi model. Với project học tập nâng cao, bạn có thể áp dụng trước cho:
+
+- `ProductRepositoryInterface`
+- `OrderRepositoryInterface`
+- `CouponRepositoryInterface`
+
+### 4.4. Dependency Injection
+
+Dependency Injection nên được dùng ở các lớp sau:
+
+- Controller inject Service
+- Service inject Repository Interface
+- Service inject các collaborators như `PaymentGatewayFactory`, `CartCalculator`, `Dispatcher`
+
+Ví dụ:
+
+```php
+final class ProductController extends Controller
+{
+    public function __construct(
+        private readonly ProductService $productService
+    ) {
+    }
+}
+```
+
+Lợi ích:
+
+- giảm coupling
+- dễ thay thế implementation
+- dễ test
+- rõ dependency của class
+
+### 4.5. Strategy Pattern
+
+Pattern này rất hợp cho bài toán thanh toán.
+
+Interface:
+
+```php
+interface PaymentGatewayInterface
+{
+    public function charge(Order $order, array $payload): PaymentResult;
+}
+```
+
+Implementations dự kiến:
+
+- `CashOnDeliveryGateway`
+- `StripePaymentGateway`
+- `BankTransferGateway`
+
+Không để `if/else` lớn trong `CheckoutService` kiểu:
+
+```php
+if ($method === 'cod') { ... }
+if ($method === 'stripe') { ... }
+```
+
+Thay vào đó:
+
+- map payment method -> gateway class
+- resolve gateway tại runtime
+
+### 4.6. Event, Listener, Queue
+
+Khi đơn hàng được tạo thành công, có nhiều việc xảy ra sau đó:
+
+- gửi email xác nhận
+- trừ tồn kho
+- ghi log
+- thông báo admin
+
+Không nên đặt hết trong `OrderService::placeOrder()`.
+
+Nên:
+
+- service chỉ đảm bảo nghiệp vụ cốt lõi
+- phát `OrderPlaced`
+- listener xử lý hậu kỳ
+- các tác vụ chậm cho vào queue
+
+### 4.7. Policy và Authorization
+
+Áp dụng khi có:
+
+- admin CRUD sản phẩm
+- user xem đơn của chính họ
+- admin đổi trạng thái đơn hàng
+
+Ví dụ:
+
+- `OrderPolicy@view`
+- `OrderPolicy@updateStatus`
+- `ProductPolicy@create`
+- `ProductPolicy@delete`
+
+## 5. Định nghĩa domain cho Kem's Flower
+
+### 5.1. Module cốt lõi
+
+1. Catalog
+   - category
+   - product
+   - product image
+   - product variant nếu muốn nâng cấp sau
+2. Cart
+   - cart
+   - cart item
+3. Checkout
+   - địa chỉ giao hàng
+   - phương thức thanh toán
+   - tạo order
+4. Order
+   - order
+   - order item
+   - payment
+5. Customer
+   - profile
+   - address
+   - order history
+6. Admin
+   - product management
+   - category management
+   - order management
+
+### 5.2. Scope nên làm ở version 1
+
+Nên giữ scope vừa đủ để học sâu:
+
+- sản phẩm
+- danh mục
+- giỏ hàng
+- checkout
+- đặt hàng
+- admin cơ bản
+- upload ảnh
+- auth
+- policy
+- queue
+- test
+- deploy AWS
+
+Tạm thời chưa cần:
+
+- đa kho
+- đa ngôn ngữ
+- flash sale phức tạp
+- payment thực chiến nhiều cổng
+- microservice
+
+## 6. Thiết kế database đề xuất
+
+### 6.1. Các bảng chính
+
 - `users`
-- `products`
 - `categories`
-- `product_category` (nếu cần nhiều danh mục cho sản phẩm)
+- `products`
+- `product_images`
+- `carts`
+- `cart_items`
 - `orders`
 - `order_items`
-- `carts` / `cart_items`
-- `reviews`
 - `payments`
 - `addresses`
 - `coupons`
+- `coupon_usages`
+- `reviews`
 
-### 2.2. Mục tiêu migration
-- Dùng `foreignId` + `constrained()` để đảm bảo ràng buộc khóa ngoại
-- Dùng `timestamps()` để lưu ngày tạo/sửa
-- Dùng `decimal(10, 2)` cho giá cả sản phẩm
-- Dùng `enum` hoặc string cho trạng thái đơn hàng
-- Index những trường tìm kiếm thường xuyên như `slug`, `user_id`, `category_id`
+### 6.2. Một số field nên có
 
-### 2.3. Seeder và Factory
-- Sinh dữ liệu mẫu với `Factory` kết hợp `faker`
-- Tạo dữ liệu demo cho sản phẩm, danh mục, người dùng, đơn hàng
-- Dùng `DatabaseSeeder` để khởi tạo nhanh khi setup local
+`products`
 
+- `id`
+- `name`
+- `slug`
+- `sku`
+- `short_description`
+- `description`
+- `price`
+- `sale_price`
+- `stock`
+- `status`
+- `featured_image`
+- `published_at`
 
-## 3. Tổ chức code Laravel theo MVC và service
+`orders`
 
-### 3.1. Routes
-- `routes/web.php`: routes cho website
-- `routes/api.php`: nếu cần API cho SPA hoặc mobile
-- Dùng resource controller khi phù hợp:
-  - `ProductController`
-  - `CategoryController`
-  - `CartController`
-  - `CheckoutController`
-  - `OrderController`
-  - `Admin\ProductController`
+- `id`
+- `user_id`
+- `code`
+- `status`
+- `subtotal`
+- `discount_amount`
+- `shipping_fee`
+- `grand_total`
+- `payment_method`
+- `payment_status`
+- `customer_name`
+- `customer_phone`
+- `customer_email`
+- `shipping_address`
+- `notes`
 
-### 3.2. Controllers chỉ điều phối
-- Controller nhận request, gọi request validation và service
-- Không đặt business logic phức tạp trong controller
-- Ví dụ phương thức:
+### 6.3. Quy tắc migration
+
+- dùng `foreignId()->constrained()->cascadeOnDelete()` khi phù hợp
+- dùng `decimal(12, 2)` cho tiền
+- dùng `string('slug')->unique()`
+- index cho:
+  - `slug`
+  - `status`
+  - `user_id`
+  - `code`
+  - `payment_status`
+- tránh `enum` cứng quá sớm nếu bạn muốn linh hoạt; có thể dùng `string` + constants/enum PHP
+
+### 6.4. Gợi ý dùng enum trong PHP thay vì enum DB
+
+Ví dụ:
+
 ```php
-public function index()
+enum OrderStatus: string
 {
-    $products = $this->productService->getActiveProducts();
+    case Pending = 'pending';
+    case Paid = 'paid';
+    case Processing = 'processing';
+    case Shipping = 'shipping';
+    case Completed = 'completed';
+    case Cancelled = 'cancelled';
+}
+```
+
+Lợi ích:
+
+- type-safe hơn trong code
+- dễ dùng với cast của Laravel
+- dễ mở rộng
+
+## 7. Cấu trúc thư mục đề xuất
+
+```text
+app/
+  Actions/
+  DTOs/
+  Enums/
+  Events/
+  Exceptions/
+  Http/
+    Controllers/
+    Requests/
+  Listeners/
+  Models/
+  Policies/
+  Repositories/
+    Contracts/
+    Eloquent/
+  Services/
+  Support/
+    Payments/
+    Cart/
+    Money/
+```
+
+Giải thích:
+
+- `DTOs`: đóng gói input cho service, tránh truyền raw array quá nhiều
+- `Enums`: quản lý trạng thái như order/payment/status
+- `Repositories/Contracts`: chứa interfaces
+- `Repositories/Eloquent`: chứa implementation dùng Eloquent
+- `Support/Payments`: các class Strategy cho payment
+- `Actions`: có thể dùng sau này cho use case nhỏ, nhưng chưa bắt buộc ở phase đầu
+
+## 8. Kế hoạch triển khai từng bước
+
+## Bước 0. Chốt nền tảng trước khi code nghiệp vụ
+
+Mục tiêu:
+
+- thống nhất conventions
+- chuẩn hóa môi trường local
+- tránh sửa đi sửa lại nền móng
+
+Việc cần làm:
+
+1. Kiểm tra `.env`, kết nối MySQL, timezone, locale.
+2. Chạy thử `php artisan test`.
+3. Cấu hình `pint`.
+4. Quy ước namespace cho `Services`, `Repositories`, `Enums`.
+5. Chốt naming:
+   - bảng số nhiều
+   - model số ít
+   - service theo domain
+   - repository interface hậu tố `Interface` hoặc đặt trong `Contracts`
+
+Output:
+
+- project boot local ổn
+- coding standard rõ ràng
+- tài liệu định hướng thống nhất
+
+## Bước 1. Thiết kế schema và model cho Catalog
+
+Mục tiêu:
+
+- dựng domain sản phẩm trước
+- có dữ liệu để phát triển UI, cart và order
+
+Việc cần làm:
+
+1. Tạo migration cho:
+   - `categories`
+   - `products`
+   - `product_images`
+2. Tạo model:
+   - `Category`
+   - `Product`
+   - `ProductImage`
+3. Khai báo quan hệ:
+   - `Category hasMany Product`
+   - `Product belongsTo Category`
+   - `Product hasMany ProductImage`
+4. Tạo factory + seeder dữ liệu mẫu.
+
+Method nên có trong `Product`:
+
+```php
+public function isInStock(): bool
+{
+    return $this->stock > 0 && $this->status === ProductStatus::Active;
+}
+
+public function getDisplayPrice(): float
+{
+    return $this->sale_price ?? $this->price;
+}
+```
+
+Lý do:
+
+- behavior nhỏ, sát model, không cần kéo sang service
+
+## Bước 2. Xây Catalog theo MVC chuẩn
+
+Mục tiêu:
+
+- hoàn thiện luồng xem danh sách và chi tiết sản phẩm
+
+Thành phần:
+
+- `ProductController`
+- `CategoryController`
+- `ProductService`
+- `ProductRepositoryInterface`
+- `EloquentProductRepository`
+- `ListProductsRequest` nếu có filter phức tạp
+
+Method quan trọng trong repository:
+
+```php
+public function paginatePublished(array $filters, int $perPage = 12): LengthAwarePaginator;
+```
+
+Repository chịu trách nhiệm:
+
+- filter theo category
+- filter theo khoảng giá
+- search theo tên
+- sort theo giá hoặc mới nhất
+
+Method quan trọng trong service:
+
+```php
+public function getCatalogPageData(array $filters): LengthAwarePaginator;
+
+public function getProductDetail(string $slug): Product;
+```
+
+Service chịu trách nhiệm:
+
+- normalize filters
+- phối hợp repository
+- đảm bảo chỉ lấy sản phẩm đang active/published
+
+Controller chỉ nên làm:
+
+```php
+public function index(ListProductsRequest $request): View
+{
+    $products = $this->productService->getCatalogPageData($request->validated());
+
     return view('products.index', compact('products'));
 }
 ```
 
-### 3.3. Request Validation
-- Tạo class request riêng với `php artisan make:request`
-- Viết rules rõ ràng như:
-  - `name` => `required|string|max:255`
-  - `price` => `required|numeric|min:0`
-  - `image` => `nullable|image|max:2048`
-- Dùng `Form Request` để tách validation khỏi controller
+## Bước 3. Tạo Admin CRUD cho sản phẩm
 
-### 3.4. Models và Relationship
-- `Product`:
-  - `belongsToMany(Category::class)`
-  - `hasMany(Review::class)`
-- `Category`:
-  - `belongsToMany(Product::class)`
-- `Order`:
-  - `belongsTo(User::class)`
-  - `hasMany(OrderItem::class)`
-- `User`:
-  - `hasMany(Order::class)`
-- Khai báo `$fillable` hoặc `$guarded` rõ ràng
+Mục tiêu:
 
-### 3.5. Service Layer
-- Tạo thư mục `app/Services`
-- Mỗi dịch vụ chịu trách nhiệm một vùng business logic:
-  - `ProductService`
-  - `CartService`
-  - `OrderService`
-  - `CheckoutService`
-- Service dùng repository để truy vấn dữ liệu và xử lý nghiệp vụ
+- vừa có giao diện quản trị
+- vừa luyện validation, file upload, authorization
 
-### 3.6. Repository Layer
-- Tạo thư mục `app/Repositories`
-- Mỗi repository xử lý truy vấn Eloquent/DB:
-  - `ProductRepository`
-  - `CategoryRepository`
-  - `OrderRepository`
-- Lợi ích:
-  - Tách biệt query logic với business logic
-  - Dễ mock khi test
+Thành phần:
 
-### 3.7. Dependency Injection
-- Inject service/repository vào controller qua constructor
-- Laravel tự resolve dependencies từ container
-- Ví dụ:
+- `Admin\ProductController`
+- `StoreProductRequest`
+- `UpdateProductRequest`
+- `ProductPolicy`
+
+Method nên có trong service:
+
 ```php
-public function __construct(ProductService $productService)
-{
-    $this->productService = $productService;
-}
-```
-- Trong `AppServiceProvider`, bind interface vào implementation nếu cần
+public function create(ProductData $data): Product;
 
+public function update(Product $product, ProductData $data): Product;
 
-## 4. Áp dụng các design pattern chuyên nghiệp
-
-### 4.1. Repository Pattern
-- Interface:
-  - `ProductRepositoryInterface`
-- Implementation:
-  - `EloquentProductRepository`
-- Controller/service chỉ thao tác qua interface
-- Lợi ích:
-  - Dễ thay đổi data source
-  - Dễ viết unit test
-
-### 4.2. Service Pattern
-- Dùng service cho business logic như tính tổng đơn, áp mã giảm giá, tính phí vận chuyển
-- `OrderService` có thể chứa:
-  - `createOrder()`
-  - `calculateTotal()`
-  - `applyCoupon()`
-  - `processPayment()`
-
-### 4.3. Strategy Pattern cho thanh toán
-- Tạo interface `PaymentGatewayInterface`
-- Có các class cụ thể:
-  - `StripePaymentGateway`
-  - `PaypalPaymentGateway`
-  - `CashOnDeliveryGateway`
-- Tại runtime, chọn gateway phù hợp
-- Bind interface vào implementation trong `AppServiceProvider`
-
-Ví dụ interface:
-```php
-interface PaymentGatewayInterface
-{
-    public function charge(array $data): PaymentResult;
-}
+public function delete(Product $product): void;
 ```
 
-### 4.4. Dependency Inversion + Interface
-- Controller/service chỉ phụ thuộc vào abstraction, không phụ thuộc vào class cụ thể
-- Dễ mở rộng và test
+Lý do dùng DTO `ProductData`:
 
-### 4.5. Event / Listener / Queue
-- Tạo event `OrderPlaced`
-- Tạo listener `SendOrderConfirmationEmail`
-- Tạo listener `UpdateInventory`
-- Dùng queue để xử lý gửi mail, webhook, thông báo
-- Lợi ích:
-  - Tăng hiệu năng
-  - Giảm coupling
+- service không lệ thuộc trực tiếp vào HTTP layer
+- dễ test hơn
+- tránh truyền array không có cấu trúc
 
-### 4.6. Policy và Authorization
-- Tạo policy cho `Product`, `Order`
-- Xác định ai được thêm/sửa/xóa sản phẩm, quản lý order
-- Dùng `authorize()` trong controller và `@can` trong Blade
+## Bước 4. Xây Cart
 
+Quyết định thiết kế nên chốt sớm:
 
-## 5. Giao diện và trải nghiệm người dùng
+- guest cart theo session
+- user cart theo database
 
-### 5.1. Blade templates
-- Layout chính: `resources/views/layouts/app.blade.php`
-- Sử dụng component và slot để tái sử dụng
-- Tách phần header, footer, sidebar
+Để học sâu hơn, nên chọn:
 
-### 5.2. Tối ưu UX
-- Danh sách sản phẩm rõ ràng, bộ lọc theo giá, danh mục, dịp
-- Trang chi tiết sản phẩm hiển thị ảnh, thông tin, lựa chọn số lượng
-- Giỏ hàng cập nhật realtime
-- Form thanh toán đơn giản, rõ ràng
+- guest cart trong session ở phase đầu
+- khi user đăng nhập thì merge session cart vào database cart
 
-### 5.3. Frontend
-- Dùng `resources/js/app.js` và `resources/css/app.css`
-- Nếu cần, dùng Vue hoặc React cho trải nghiệm SPA
-- Có thể tích hợp AJAX cho giỏ hàng, tìm kiếm, pagination
+`CartService` nên có:
 
+```php
+public function add(int $productId, int $quantity = 1): void;
 
-## 6. Testing và chất lượng mã
+public function update(int $productId, int $quantity): void;
 
-### 6.1. Unit tests
-- Kiểm tra mỗi service/repository riêng biệt
-- Mock dependency bằng mock object
-- Ví dụ:
-  - `ProductServiceTest`
-  - `OrderServiceTest`
+public function remove(int $productId): void;
 
-### 6.2. Feature tests
-- Test flow người dùng thực tế:
-  - `GuestCanBrowseProductsTest`
-  - `CustomerCanCheckoutTest`
+public function clear(): void;
 
-### 6.3. Test dữ liệu
-- Dùng `RefreshDatabase`
-- Dùng factory để tạo dữ liệu test
+public function getSummary(): CartSummaryData;
+```
 
-### 6.4. Coding standard
-- Dùng PSR-12
-- Dùng naming rõ ràng cho class, method, biến
-- Viết PHPDoc nếu cần
+Kỹ thuật nên áp dụng:
 
+- validate stock trước khi add
+- dùng class riêng tính toán tiền như `CartCalculator`
+- không để controller tự cộng tổng tiền
 
-## 7. Triển khai AWS
+## Bước 5. Xây Checkout và Order
 
-### 7.1. Kiến trúc AWS đề xuất
-- EC2 hoặc Elastic Beanstalk cho ứng dụng Laravel
-- RDS MySQL cho database
-- S3 để lưu trữ ảnh, tài liệu
-- CloudFront làm CDN
-- Route 53 + ACM cho domain và SSL
-- SES để gửi email
-- CodeDeploy/GitHub Actions hoặc CodePipeline cho CI/CD
+Đây là phần quan trọng nhất của backend.
 
-### 7.2. Cấu hình Laravel cho AWS
-- `config/filesystems.php`: thêm disk `s3`
-- `.env`:
-  - `AWS_ACCESS_KEY_ID`
-  - `AWS_SECRET_ACCESS_KEY`
-  - `AWS_DEFAULT_REGION`
-  - `AWS_BUCKET`
-- Dùng `Storage::disk('s3')->put('...', $content)`
-- Đảm bảo `APP_URL` trỏ tới domain thực tế
+`CheckoutService` có thể là orchestrator:
 
-### 7.3. CI/CD
-- Dùng GitHub Actions để:
-  - build asset
-  - chạy test
-  - deploy lên EC2/Beanstalk
-- Hoặc dùng AWS CodePipeline:
-  - source -> build -> deploy
-- Commands cần dùng:
+```php
+public function placeOrder(CheckoutData $data): Order;
+```
+
+Bên trong `placeOrder()` nên:
+
+1. Lấy cart hiện tại
+2. Validate cart không rỗng
+3. Validate tồn kho
+4. Tính subtotal
+5. Áp coupon nếu có
+6. Tính shipping fee
+7. Tạo order
+8. Tạo order items
+9. Tạo payment record ban đầu
+10. Clear cart
+11. Dispatch event `OrderPlaced`
+
+Các điểm bắt buộc:
+
+- dùng `DB::transaction()`
+- không tin dữ liệu giá từ client
+- snapshot thông tin sản phẩm vào `order_items`
+
+Ví dụ:
+
+```php
+public function placeOrder(CheckoutData $data): Order
+{
+    return DB::transaction(function () use ($data) {
+        $cart = $this->cartService->getCurrentCart();
+
+        $summary = $this->cartCalculator->calculate($cart);
+
+        $order = $this->orderRepository->createFromCheckout($data, $summary);
+
+        $this->orderRepository->attachItems($order, $cart->items);
+
+        event(new OrderPlaced($order));
+
+        $this->cartService->clear();
+
+        return $order;
+    });
+}
+```
+
+## Bước 6. Áp dụng Strategy Pattern cho Payment
+
+Thiết kế đề xuất:
+
+- `PaymentGatewayInterface`
+- `PaymentGatewayManager`
+- các gateway implementation
+
+`PaymentGatewayManager` có thể có method:
+
+```php
+public function driver(string $method): PaymentGatewayInterface;
+```
+
+Lợi ích:
+
+- `CheckoutService` không biết chi tiết từng gateway
+- thêm cổng mới không phá code cũ
+
+## Bước 7. Event, Listener và Queue
+
+Sau khi có `OrderPlaced`, tách tiếp:
+
+- `SendOrderConfirmationEmail`
+- `UpdateInventoryAfterOrderPlaced`
+- `NotifyAdminAboutNewOrder`
+
+Những listener tốn thời gian nên implement `ShouldQueue`.
+
+Mục tiêu học tập ở đây:
+
+- hiểu async workflow trong Laravel
+- biết tách side effects khỏi core transaction
+
+## Bước 8. Auth, Policy, Authorization
+
+Nên thêm:
+
+- login/register
+- admin role
+- middleware bảo vệ route admin
+- policy cho order/product
+
+Ví dụ rule:
+
+- user chỉ xem order của họ
+- admin mới đổi trạng thái đơn
+- admin mới CRUD sản phẩm
+
+## Bước 9. Testing bài bản
+
+### 9.1. Unit test
+
+Test vào:
+
+- `CartCalculator`
+- `OrderService`
+- `CheckoutService`
+- `PaymentGatewayManager`
+
+Mục tiêu:
+
+- test business rule
+- mock repository/gateway khi cần
+
+### 9.2. Feature test
+
+Test luồng:
+
+- guest xem catalog
+- admin tạo sản phẩm
+- user thêm vào giỏ
+- user checkout thành công
+- user không xem được order của người khác
+
+### 9.3. Điều quan trọng khi test project này
+
+- luôn dùng factory
+- viết seed tối thiểu
+- test hành vi, không test chi tiết implementation quá mức
+
+## 10. AWS roadmap ở góc nhìn kiến trúc
+
+## 10.1. Mục tiêu deploy đầu tiên
+
+Không cần lao ngay vào kiến trúc quá lớn. Phiên bản production đầu tiên nên đủ ổn định:
+
+- app chạy trên EC2 hoặc Elastic Beanstalk
+- DB trên RDS MySQL
+- ảnh trên S3
+- mail qua SES
+- CDN qua CloudFront nếu có nhiều ảnh
+
+## 10.2. Kiến trúc đề xuất theo mức độ trưởng thành
+
+Giai đoạn đầu:
+
+- 1 app server
+- 1 RDS MySQL
+- 1 S3 bucket
+
+Giai đoạn nâng cấp:
+
+- ALB + nhiều EC2
+- Redis cho cache/queue
+- CloudFront
+- CloudWatch alarms
+
+## 10.3. Những thứ nên làm ngay từ local để đỡ đau sau này
+
+- không lưu ảnh kiểu hard-code local path
+- dùng Laravel Storage abstraction từ đầu
+- tách config theo env
+- không commit secrets
+- không phụ thuộc session/file storage theo cách khó scale
+
+## 10.4. Những biến môi trường dự kiến
+
+```env
+FILESYSTEM_DISK=s3
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_DEFAULT_REGION=ap-southeast-1
+AWS_BUCKET=
+AWS_USE_PATH_STYLE_ENDPOINT=false
+```
+
+## 10.5. CI/CD tối thiểu nên có
+
+- chạy `composer install --no-interaction --prefer-dist`
+- chạy test
+- chạy `./vendor/bin/pint --test`
+- build assets
+- deploy
+- sau deploy chạy:
   - `php artisan migrate --force`
   - `php artisan config:cache`
   - `php artisan route:cache`
+  - `php artisan view:cache`
 
-### 7.4. Bảo mật và vận hành
-- Dùng IAM roles thay vì key cứng trên máy chủ
-- Dùng Secrets Manager/Parameter Store để bảo mật
-- Backup RDS định kỳ
-- Dùng CloudWatch để giám sát logs
-- Tắt debug mode trên production
+## 11. Tiêu chuẩn code cho project
 
+- Controller mỏng
+- Tên method mô tả đúng use case
+- Hạn chế truyền `array` tự do qua nhiều tầng
+- Ưu tiên DTO hoặc value object cho input quan trọng
+- Không để query Eloquent rải rác nhiều nơi
+- Không nhồi business logic vào Blade
+- Dùng transaction cho các flow ghi nhiều bảng
+- Dùng queue cho tác vụ chậm
 
-## 8. Roadmap chi tiết từng tuần
+## 12. Trình tự triển khai tối ưu cho bạn
 
-### Tuần 1: Cơ sở hạ tầng và CRUD sản phẩm
-- Thiết kế database và migration
-- Tạo model, factory, seeder
-- Xây sản phẩm, danh mục, trang chủ, trang danh sách
-- Tạo chức năng CRUD sản phẩm
+Nếu mục tiêu là vừa học vừa làm chuyên nghiệp, mình khuyên thứ tự này:
 
-### Tuần 2: Giỏ hàng và thanh toán
-- Xây cart và checkout cơ bản
-- Tạo order model và order item
-- Tạo `OrderService`, `CartService`
-- Tích hợp payment strategy giả lập `Cash` / `Stripe`
+1. Catalog schema + model + seeder
+2. Catalog frontend + admin CRUD
+3. Product service + repository chuẩn
+4. Cart
+5. Checkout + order + transaction
+6. Payment strategy
+7. Auth + policy
+8. Event + listener + queue
+9. Feature test + unit test
+10. AWS storage + deploy + CI/CD
 
-### Tuần 3: Quản trị và UX
-- Xây admin panel cơ bản để quản lý sản phẩm, đơn hàng
-- Hoàn thiện filter, search, pagination
-- Cải thiện giao diện và component Blade
-- Thêm chức năng yêu thích, review
+## 13. Kết luận
 
-### Tuần 4: Nâng cao và AWS
-- Thêm event/listener và queue
-- Viết policy và authorization
-- Viết test cho flow chính
-- Deploy lên AWS, cấu hình S3 và CI/CD
+Bộ tài liệu cũ của bạn là đúng hướng, nhưng để "xịn" và hữu ích hơn cho việc nâng level thì cần:
 
+- bớt trùng lặp giữa các file
+- bám sát repo hiện tại
+- tăng chiều sâu kỹ thuật
+- nêu rõ output của từng bước
+- giải thích rõ khi nào dùng pattern nào
+- bổ sung tư duy production/AWS ngay từ đầu
 
-## 9. Ví dụ cụ thể các method quan trọng
-
-### 9.1. `OrderService`
-```php
-public function createOrder(array $data): Order
-{
-    $order = $this->orderRepository->create([...]);
-    $this->attachItems($order, $data['items']);
-    $this->applyCoupon($order, $data['coupon_code'] ?? null);
-    return $order;
-}
-
-public function calculateTotal(array $items): float
-{
-    return array_reduce($items, fn($sum, $item) => $sum + $item['price'] * $item['quantity'], 0);
-}
-```
-
-### 9.2. `PaymentGatewayInterface`
-```php
-interface PaymentGatewayInterface
-{
-    public function charge(array $payload): PaymentResult;
-}
-```
-
-### 9.3. Controller với DI
-```php
-class ProductController extends Controller
-{
-    public function __construct(ProductService $productService)
-    {
-        $this->productService = $productService;
-    }
-
-    public function index()
-    {
-        $products = $this->productService->getActiveProducts();
-        return view('products.index', compact('products'));
-    }
-}
-```
-
-### 9.4. Bind interface trong `AppServiceProvider`
-```php
-public function register()
-{
-    $this->app->bind(\\App\\Repositories\\ProductRepositoryInterface::class,
-        \\App\\Repositories\\EloquentProductRepository::class);
-
-    $this->app->bind(\\App\\Payment\\PaymentGatewayInterface::class,
-        \\App\\Payment\\StripePaymentGateway::class);
-}
-```
-
-
-## 10. Kết luận
-
-Đây là tài liệu hướng dẫn xây dựng dự án `Kem's Flower` theo cách chuyên nghiệp, giúp bạn củng cố kiến thức Laravel, patterns, dependency injection và deploy AWS. Bắt đầu bằng:
-1. Thiết kế database + migration
-2. Tổ chức model/controller/service
-3. Hoàn thiện chức năng chính
-4. Mở rộng với patterns, test, deploy
-
-> Nếu cần, tôi có thể mở rộng thêm phần cấu trúc thư mục chi tiết, nội dung các file mẫu, hoặc hướng dẫn deploy Laravel lên AWS từng bước.
+Từ thời điểm này, `GUIDELINE.md` nên được xem là tài liệu kiến trúc trung tâm của project.

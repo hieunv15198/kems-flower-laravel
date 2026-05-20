@@ -1,75 +1,103 @@
 # Kem's Flower
 
-Website thương mại điện tử bán hoa xây dựng bằng Laravel, chạy trên mô hình MVC và dùng MySQL làm database.
+Website bán hoa xây dựng bằng Laravel 13, PHP 8.3, MySQL và mô hình MVC. Project được định hướng như một case study backend thực chiến để củng cố nền tảng Laravel, clean architecture ở mức vừa phải, testing, queue, authorization và quy trình triển khai lên AWS.
 
-## Mục tiêu dự án
-- Xây dựng ứng dụng bán hoa chuyên nghiệp, dễ bảo trì, phù hợp để học và thực hành Laravel.
-- Áp dụng architecture rõ ràng: MVC + Service Layer + Repository Pattern.
-- Thực hành Dependency Injection, Strategy Pattern, Event/Listener, Policies, Queue.
-- Chuẩn bị triển khai AWS: S3, RDS, EC2/Beanstalk, CI/CD.
+## Mục tiêu học tập
 
-## Công nghệ chính
-- PHP 8.x
-- Laravel
-- MySQL
-- Blade Templates
-- Vite
-- AWS (RDS, S3, EC2/Beanstalk, CloudFront, SES)
+- Xây dựng một ứng dụng thương mại điện tử quy mô nhỏ nhưng có kiến trúc rõ ràng.
+- Rèn tư duy tách lớp: Controller -> Service -> Repository -> Model.
+- Thực hành các kỹ thuật quan trọng trong Laravel:
+  - Dependency Injection
+  - Form Request Validation
+  - Service Pattern
+  - Repository Pattern
+  - Strategy Pattern cho thanh toán
+  - Event, Listener, Queue
+  - Policy và Authorization
+  - Feature Test, Unit Test
+- Chuẩn bị kiến thức triển khai production trên AWS.
 
-## Nội dung file quan trọng
-- `README.md`: tài liệu triển khai dự án, cài đặt và cấu trúc.
-- `GUIDELINE.md`: roadmap chi tiết, kiến trúc và patterns chuyên nghiệp.
-- `app/Models`: model dữ liệu.
-- `app/Http/Controllers`: controller xử lý request.
-- `app/Services`: business logic (nên tạo thêm).
-- `app/Repositories`: repository pattern (nên tạo thêm).
-- `app/Payment`: interface và strategy thanh toán (nên tạo thêm).
-- `database/migrations`: migration MySQL.
-- `database/factories`: factory dữ liệu mẫu.
-- `resources/views`: giao diện Blade.
-- `routes/web.php`: route chính cho website.
+## Trạng thái hiện tại
 
-## Tổ chức ứng dụng đề xuất
-1. `app/Models`
-  - `Product`, `Category`, `Order`, `OrderItem`, `User`, `Review`, `Coupon`, `Address`
-2. `app/Repositories`
-  - `ProductRepositoryInterface`, `EloquentProductRepository`
-  - `OrderRepositoryInterface`, `EloquentOrderRepository`
-3. `app/Services`
-  - `ProductService`, `CartService`, `OrderService`, `CheckoutService`
-4. `app/Payment`
-  - `PaymentGatewayInterface`, `StripePaymentGateway`, `PaypalPaymentGateway`, `CashOnDeliveryGateway`
-5. `app/Http/Requests`
-  - `StoreProductRequest`, `UpdateProductRequest`, `CheckoutRequest`
-6. `app/Events`
-  - `OrderPlaced`
-7. `app/Listeners`
-  - `SendOrderConfirmationEmail`, `UpdateInventory`, `NotifyAdmin`
+Hiện tại repository đang ở trạng thái Laravel skeleton:
 
-## Cài đặt và chạy dự án
+- Laravel `^13.8`
+- PHP `^8.3`
+- Route mặc định mới chỉ có trang `welcome`
+- Chưa xây domain cho sản phẩm, giỏ hàng, đơn hàng
+- Tài liệu định hướng đã có:
+  - [GUIDELINE.md](GUIDELINE.md)
+  - [ROADMAP.md](ROADMAP.md)
+  - [CHECKLIST.md](CHECKLIST.md)
 
-### 1. Clone project
-```bash
-git clone <repo-url> kems-flower-laravel
-cd kems-flower-laravel
-```
+## Cấu trúc tài liệu
 
-### 2. Cài dependencies
+- [README.md](README.md): điểm vào của project, mô tả mục tiêu, stack, cách setup và bản đồ tài liệu.
+- [GUIDELINE.md](GUIDELINE.md): tài liệu kiến trúc và hướng dẫn thực hiện chi tiết theo từng bước.
+- [ROADMAP.md](ROADMAP.md): lộ trình triển khai theo phase/milestone.
+- [CHECKLIST.md](CHECKLIST.md): checklist execution và Definition of Done cho từng hạng mục.
+
+## Stack kỹ thuật
+
+- Backend: PHP 8.3, Laravel 13
+- Database: MySQL
+- View: Blade + Vite
+- Testing: PHPUnit
+- Code style: Laravel Pint, PSR-12
+- Runtime services dự kiến:
+  - Queue
+  - Mail
+  - Storage
+  - Cache
+- AWS dự kiến:
+  - EC2 hoặc Elastic Beanstalk
+  - RDS MySQL
+  - S3
+  - CloudFront
+  - Route 53
+  - ACM
+  - SES
+  - CloudWatch
+
+## Quy ước kiến trúc dự kiến
+
+Project sẽ đi theo hướng:
+
+- `Controller` chỉ điều phối request/response.
+- `Form Request` xử lý validation và authorization ở mức request.
+- `Service` chứa business logic.
+- `Repository` chứa query logic phức tạp hoặc cần mock khi test.
+- `Model` quản lý quan hệ dữ liệu và một phần domain behavior đơn giản.
+- `Event/Listener` xử lý tác vụ hậu kỳ như gửi mail, cập nhật tồn kho.
+
+Lưu ý:
+
+- Không cố gắng over-engineer từ ngày đầu.
+- Chỉ tách interface/repository cho các domain thực sự có lợi ích rõ ràng như `Product`, `Order`, `Payment`.
+- Ưu tiên code dễ đọc, dễ test, dễ mở rộng hơn là “pattern cho đủ bộ”.
+
+## Cài đặt local
+
+### 1. Cài dependencies
+
 ```bash
 composer install
 npm install
 ```
 
-### 3. Thiết lập môi trường
-- Copy `.env.example` thành `.env`
-- Cập nhật cấu hình MySQL, APP_URL, mail
+### 2. Thiết lập môi trường
 
-Ví dụ:
+```bash
+copy .env.example .env
+php artisan key:generate
+```
+
+Cập nhật `.env`:
+
 ```env
 APP_NAME="Kem's Flower"
 APP_ENV=local
-APP_KEY=base64:YOUR_KEY
-APP_URL=http://localhost
+APP_URL=http://localhost:8000
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -79,83 +107,64 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-### 4. Tạo key ứng dụng
+### 3. Chạy migration
+
 ```bash
-php artisan key:generate
+php artisan migrate
 ```
 
-### 5. Chạy migration và seed
+### 4. Chạy ứng dụng
+
 ```bash
-php artisan migrate --seed
+composer run dev
 ```
 
-### 6. Build asset
-```bash
-npm run dev
-```
+Script `composer run dev` hiện đã cấu hình để chạy đồng thời:
 
-### 7. Chạy server
-```bash
-php artisan serve
-```
+- web server
+- queue listener
+- vite dev server
 
-## Các bước phát triển chính
+## Định hướng module chính
 
-### 1. Thiết kế database
-- Xác định các bảng chính: `products`, `categories`, `orders`, `order_items`, `users`, `cart_items`, `reviews`, `coupons`.
-- Viết migration chuẩn, dùng `foreignId`, `constrained`, `timestamps`.
-- Tạo factory và seeder để khởi tạo dữ liệu mẫu.
+Các module nghiệp vụ dự kiến:
 
-### 2. Tổ chức model và quan hệ
-- `Product` kết nối với `Category` và `Review`.
-- `Order` kết nối với `User` và `OrderItem`.
-- `User` có nhiều `Order`.
+1. Catalog
+   - Danh mục hoa
+   - Sản phẩm
+   - Tìm kiếm, filter, sorting
+2. Cart
+   - Giỏ hàng session hoặc database
+   - Cập nhật số lượng
+3. Checkout
+   - Địa chỉ giao hàng
+   - Phương thức thanh toán
+   - Tạo đơn hàng
+4. Order
+   - Lịch sử mua hàng
+   - Trạng thái đơn
+5. Admin
+   - Quản lý sản phẩm
+   - Quản lý danh mục
+   - Quản lý đơn hàng
 
-### 3. Xây controller và routes
-- Dùng resource controller cho CRUD cơ bản.
-- Định nghĩa routes web rõ ràng, có middleware auth cho checkout và admin.
+## Gợi ý thứ tự triển khai
 
-### 4. Xây service và repository
-- Tách business logic ra khỏi controller.
-- Repository xử lý query Eloquent.
-- Service xử lý tính toán giá, tạo order, áp mã giảm giá.
+1. Chốt schema và domain model.
+2. Xây Catalog trước, chưa đụng checkout.
+3. Tách `ProductService` và `OrderService` từ sớm.
+4. Làm Cart/Checkout sau khi CRUD sản phẩm ổn định.
+5. Bổ sung auth, policy, event, queue.
+6. Viết test trước khi chuyển sang AWS/deploy.
 
-### 5. Áp dụng pattern chuyên nghiệp
-- Dependency Injection: inject service/repository vào controller.
-- Strategy Pattern cho gateway thanh toán.
-- Event/Listener cho xử lý bất đồng bộ khi đặt hàng.
-- Policy cho phân quyền admin/người dùng.
+## Ghi chú chuyên nghiệp nên bổ sung dần
 
-### 6. Testing
-- Viết unit test cho service, repository.
-- Viết feature test cho luồng checkout và quản lý sản phẩm.
-- Dùng `php artisan test`.
+- Thêm `docs/architecture` nếu sau này muốn ghi lại decision records.
+- Thêm CI chạy `php artisan test` và `./vendor/bin/pint --test`.
+- Chuẩn hóa commit message theo Conventional Commits nếu bạn muốn rèn quy trình team.
 
-### 7. Triển khai AWS
-- Thiết lập S3 để lưu ảnh sản phẩm.
-- Dùng RDS MySQL cho database production.
-- Triển khai ứng dụng lên EC2/Elastic Beanstalk.
-- Dùng CloudFront nếu cần CDN.
-- Dùng SES cho gửi email xác nhận.
+## Tài liệu nên đọc tiếp
 
-## Roadmap ngắn hạn
-1. Xây chức năng sản phẩm và danh mục
-2. Xây giỏ hàng và thanh toán
-3. Xây admin panel cơ bản
-4. Hoàn thiện policy và event
-5. Viết test và deploy AWS
-
-## Lời khuyên kỹ thuật
-- Ưu tiên viết code có thể test và dễ mở rộng.
-- Dùng interface cho dependency chính.
-- Không viết business logic phức tạp trong controller.
-- Phân lớp rõ ràng giữa query, nghiệp vụ và hiển thị.
-
-## Tham khảo thêm
-- `GUIDELINE.md`: roadmap chi tiết bằng tiếng Việt và giải thích patterns.
-- `routes/web.php` và `app/Http/Controllers` để xem cấu trúc hiện tại.
-- `config/filesystems.php` để cấu hình AWS S3.
-
----
-
-Project này là một nền tảng để bạn thực hành cả backend và kiến trúc phần mềm chuyên nghiệp trong Laravel. Nếu bạn muốn, tôi có thể tiếp tục hỗ trợ với mẫu code từng file và cấu trúc `app/Services`, `app/Repositories`, `app/Payment` cụ thể.
+- [GUIDELINE.md](GUIDELINE.md): nếu muốn đi từng bước và hiểu vì sao dùng pattern nào.
+- [ROADMAP.md](ROADMAP.md): nếu muốn biết thứ tự triển khai theo tuần/phase.
+- [CHECKLIST.md](CHECKLIST.md): nếu muốn bắt tay làm và tick tiến độ mỗi ngày.
