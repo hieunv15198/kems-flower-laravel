@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kem's Flower | Floral Catalog</title>
+    <link rel="stylesheet" href="/build/assets/app.css">
+</head>
+<body>
+    <div class="page-shell">
+        <div class="announcement-bar">
+            <div class="site-container announcement-bar__inner">
+                <span>Catalog page giờ chỉ là frontend client, mọi dữ liệu đều đi qua API JSON.</span>
+                <strong>API-first storefront</strong>
+            </div>
+        </div>
+
+        <header class="site-header">
+            <div class="site-container site-header__inner">
+                <a class="brand" href="/storefront/">
+                    <span class="brand__mark">K</span>
+                    <span>
+                        <strong class="brand__title">Kem's Flower</strong>
+                        <span class="brand__subtitle">Floral storefront built for elegant gifting</span>
+                    </span>
+                </a>
+
+                <nav class="nav-links" aria-label="Primary navigation">
+                    <a href="/storefront/">Trang chủ</a>
+                    <a href="/storefront/products/">Bộ sưu tập</a>
+                    <a href="/admin/products/">Admin</a>
+                </nav>
+
+                <a class="header-cta" href="/admin/products/">Admin products</a>
+            </div>
+        </header>
+
+        <main class="site-main">
+            <div class="site-container">
+                <section class="catalog-shell">
+                    <div class="catalog-shell__hero fade-in-up">
+                        <div>
+                            <span class="eyebrow">Curated floral catalog</span>
+                            <h1 class="catalog-shell__title">Bộ sưu tập dành cho những dịp cần một món quà đủ tinh tế.</h1>
+                            <p class="catalog-shell__copy">
+                                Đây là storefront bán hàng trực tiếp. Mọi dữ liệu sản phẩm đều được lấy từ API JSON,
+                                còn phần hiển thị được tối ưu để tạo cảm giác boutique premium thay vì grid demo thông thường.
+                            </p>
+                        </div>
+
+                        <div class="catalog-shell__hero-card">
+                            <strong id="metric-total-products">--</strong>
+                            <span>Sản phẩm đang mở bán</span>
+                        </div>
+                    </div>
+
+                    <section class="catalog-toolbar fade-in-up delay-1">
+                        <div class="catalog-toolbar__group">
+                            <span class="catalog-toolbar__label">Storefront mode</span>
+                            <div class="catalog-toolbar__chips">
+                                <span class="inline-pill">Occasion-led shopping</span>
+                                <span class="inline-pill">Premium floral mood</span>
+                                <span class="inline-pill">API-first rendering</span>
+                            </div>
+                        </div>
+
+                        <div class="catalog-toolbar__meta">
+                            <div id="catalog-meta" class="section-copy">Đang tải dữ liệu sản phẩm từ API...</div>
+                        </div>
+                    </section>
+
+                    <section class="catalog-controls fade-in-up delay-2">
+                        <div class="catalog-search">
+                            <label class="catalog-control__label" for="catalog-search-input">Tìm sản phẩm</label>
+                            <input id="catalog-search-input" class="catalog-input" type="text" placeholder="Ví dụ: hoa sinh nhật, pastel, chúc mừng">
+                        </div>
+
+                        <div class="catalog-sort">
+                            <label class="catalog-control__label" for="catalog-sort-select">Sắp xếp</label>
+                            <select id="catalog-sort-select" class="catalog-select">
+                                <option value="">Mới nhất</option>
+                                <option value="price_asc">Giá tăng dần</option>
+                                <option value="price_desc">Giá giảm dần</option>
+                                <option value="name_asc">Tên A-Z</option>
+                            </select>
+                        </div>
+                    </section>
+
+                    <section class="catalog-filters fade-in-up delay-2">
+                        <div class="catalog-control__label">Danh mục gợi ý</div>
+                        <div id="catalog-category-chips" class="catalog-filter-chips">
+                            <button class="filter-chip is-active" type="button" data-category="">Tất cả</button>
+                        </div>
+                    </section>
+
+                    <section class="catalog-layout">
+                        <aside class="catalog-sidebar fade-in-up delay-2">
+                            <div class="catalog-sidebar__card">
+                                <span class="eyebrow">Collections</span>
+                                <h2>Shop by occasion</h2>
+                                <ul class="catalog-sidebar__list">
+                                    <li>Hoa sinh nhật</li>
+                                    <li>Hoa khai trương</li>
+                                    <li>Hoa cưới</li>
+                                    <li>Hoa tốt nghiệp</li>
+                                </ul>
+                            </div>
+
+                            <div class="catalog-sidebar__card">
+                                <span class="eyebrow">Why it feels premium</span>
+                                <p>
+                                    Sidebar này mô phỏng đúng tinh thần storefront thật: collections, message định vị
+                                    và trust blocks, để page không chỉ là một lưới sản phẩm trống.
+                                </p>
+                            </div>
+                        </aside>
+
+                        <div class="catalog-main fade-in-up delay-3">
+                            <div id="catalog-state" class="data-state">Đang đồng bộ catalog...</div>
+                            <div id="catalog-list" class="catalog-grid catalog-grid--luxury" hidden></div>
+                            <div id="catalog-pagination" class="catalog-pagination" hidden></div>
+                        </div>
+                    </section>
+
+                    <section class="catalog-featured-band fade-in-up delay-4">
+                        <div>
+                            <span class="eyebrow">Editor picks</span>
+                            <h2 class="section-title">Thiết kế đang được ưu tiên hiển thị</h2>
+                            <p class="section-copy">Một storefront tốt nên có khu vực spotlight riêng để đẩy những thiết kế bán tốt hoặc phù hợp chiến dịch.</p>
+                        </div>
+
+                        <div id="featured-state" class="data-state">Đang lấy sản phẩm nổi bật...</div>
+                        <div id="featured-list" class="feature-stack feature-stack--row" hidden></div>
+                    </section>
+                </section>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <div class="site-container">
+                <div class="site-footer__card">
+                    <div class="footer-grid">
+                        <div>
+                            <h3 class="footer-title">Kem's Flower</h3>
+                            <p class="footer-copy">Catalog này không còn phụ thuộc Blade route nữa; sau này đổi sang framework FE khác chỉ cần giữ contract API.</p>
+                        </div>
+                        <div>
+                            <h3 class="footer-title">Frontend URL</h3>
+                            <div class="footer-list">
+                                <span>/storefront/</span>
+                                <span>/storefront/products/</span>
+                                <span>/storefront/product/?slug=...</span>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="footer-title">Admin URL</h3>
+                            <div class="footer-list">
+                                <span>/admin/products/</span>
+                                <span>/admin/products/create/</span>
+                                <span>/admin/products/edit/?id=...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="/assets/js/kf-common.js"></script>
+    <script src="/assets/js/storefront-catalog.js"></script>
+</body>
+</html>

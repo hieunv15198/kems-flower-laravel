@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin | Danh sách sản phẩm</title>
+    <link rel="stylesheet" href="/build/assets/app.css">
+</head>
+<body>
+    <div class="admin-shell">
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar__brand">
+                <span class="brand__mark">K</span>
+                <div>
+                    <strong>Admin Panel</strong>
+                    <div>Kem's Flower</div>
+                </div>
+            </div>
+
+            <nav class="admin-sidebar__nav">
+                <a href="/admin/products/">Sản phẩm</a>
+                <a href="/storefront/products/">Xem storefront</a>
+                <a href="/storefront/">Trang chủ</a>
+            </nav>
+        </aside>
+
+        <main class="admin-main">
+            <header class="admin-header">
+                <div>
+                    <div class="eyebrow">Admin workspace</div>
+                    <h1>Quản lý sản phẩm</h1>
+                </div>
+                <a class="button button--ghost" href="/storefront/products/">Mở storefront</a>
+            </header>
+
+            <div class="admin-toolbar">
+                <p>Trang admin này chỉ là shell frontend tĩnh. Dữ liệu sản phẩm được load hoàn toàn từ API JSON để sau này có thể thay thế bằng frontend framework khác mà không phải đụng lại business flow.</p>
+                <a class="button button--primary" href="/admin/products/create/">Tạo sản phẩm mới</a>
+            </div>
+
+            <div class="admin-card admin-card--table">
+                <div id="admin-products-state" class="data-state">Đang tải danh sách sản phẩm từ API...</div>
+
+                <table class="admin-table" id="admin-products-table" hidden>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tên</th>
+                            <th>Danh mục</th>
+                            <th>SKU</th>
+                            <th>Giá</th>
+                            <th>Trạng thái</th>
+                            <th>Tồn kho</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-products-tbody"></tbody>
+                </table>
+
+                <div class="admin-pagination" id="admin-products-pagination" hidden></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="/assets/js/kf-common.js"></script>
+    <script src="/assets/js/admin-products.js"></script>
+</body>
+</html>

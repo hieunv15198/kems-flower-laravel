@@ -3,13 +3,19 @@
 namespace App\Repositories\Eloquent;
 
 use App\Models\Product;
+use App\Repositories\BaseRepository;
 use App\Repositories\Contracts\ProductRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-class EloquentProductRepository implements ProductRepositoryInterface
+class EloquentProductRepository extends BaseRepository implements ProductRepositoryInterface
 {
+    public function __construct(Product $model)
+    {
+        parent::__construct($model);
+    }
+
     public function paginatePublished(array $filters = [], int $perPage = 12): LengthAwarePaginator
     {
         return $this->baseCatalogQuery()
@@ -44,6 +50,45 @@ class EloquentProductRepository implements ProductRepositoryInterface
             ->firstOrFail();
     }
 
+    public function paginateForAdmin(int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->query()
+            ->with(['category', 'primaryImage'])
+            ->latest()
+            ->paginate($perPage);
+    }
+
+    public function findById(int $id): Product
+    {
+        /** @var Product $product */
+        $product = $this->query()
+            ->with(['category', 'images', 'primaryImage'])
+            ->findOrFail($id);
+
+        return $product;
+    }
+
+    public function create(array $attributes): Product
+    {
+        /** @var Product $product */
+        $product = $this->createModel($attributes);
+
+        return $product;
+    }
+
+    public function update(Product $product, array $attributes): Product
+    {
+        /** @var Product $updatedProduct */
+        $updatedProduct = $this->updateModel($product, $attributes);
+
+        return $updatedProduct;
+    }
+
+    public function delete(Product $product): void
+    {
+        $this->deleteModel($product);
+    }
+
     public function getFeatured(int $limit = 8): Collection
     {
         return $this->baseCatalogQuery()
@@ -52,9 +97,17 @@ class EloquentProductRepository implements ProductRepositoryInterface
             ->get();
     }
 
+    public function slugExists(string $slug, ?int $ignoreProductId = null): bool
+    {
+        return $this->query()
+            ->when($ignoreProductId !== null, fn (Builder $query) => $query->whereKeyNot($ignoreProductId))
+            ->where('slug', $slug)
+            ->exists();
+    }
+
     protected function baseCatalogQuery(): Builder
     {
-        return Product::query()
+        return $this->query()
             ->with(['category', 'primaryImage', 'images'])
             ->where('status', 'active')
             ->whereNotNull('published_at')

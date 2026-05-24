@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kem's Flower | Product Detail</title>
+    <link rel="stylesheet" href="/build/assets/app.css">
+</head>
+<body>
+    <div class="page-shell">
+        <div class="announcement-bar">
+            <div class="site-container announcement-bar__inner">
+                <span>Product detail được render hoàn toàn từ API, không còn phụ thuộc route Blade.</span>
+                <strong>API-first storefront</strong>
+            </div>
+        </div>
+
+        <header class="site-header">
+            <div class="site-container site-header__inner">
+                <a class="brand" href="/storefront/">
+                    <span class="brand__mark">K</span>
+                    <span>
+                        <strong class="brand__title">Kem's Flower</strong>
+                        <span class="brand__subtitle">Floral storefront built for elegant gifting</span>
+                    </span>
+                </a>
+
+                <nav class="nav-links" aria-label="Primary navigation">
+                    <a href="/storefront/">Trang chủ</a>
+                    <a href="/storefront/products/">Bộ sưu tập</a>
+                    <a href="/admin/products/">Admin</a>
+                </nav>
+
+                <a class="header-cta" href="/storefront/products/">Xem catalog</a>
+            </div>
+        </header>
+
+        <main class="site-main">
+            <div class="site-container">
+                <a class="back-link fade-in-up" href="/storefront/products/">Quay lại storefront</a>
+
+                <section class="product-showcase">
+                    <div class="product-showcase__gallery fade-in-up">
+                        <div id="product-gallery-main" class="product-showcase__hero-visual"></div>
+                        <div id="product-gallery" class="product-showcase__thumbs"></div>
+                    </div>
+
+                    <article class="product-showcase__info fade-in-up delay-1">
+                        <span class="eyebrow">Product detail</span>
+                        <div id="product-state" class="data-state" style="margin-top: 18px;">Đang tải chi tiết sản phẩm...</div>
+
+                        <div id="product-detail" hidden>
+                            <div class="detail-eyebrow" id="product-category"></div>
+                            <h1 class="detail-title detail-title--product" id="product-name"></h1>
+
+                            <div class="detail-price-row">
+                                <div class="price-tag price-tag--large" id="product-price"></div>
+                                <div class="status-pill" id="product-stock-status"></div>
+                            </div>
+
+                            <div class="detail-meta">
+                                <div class="inline-pill" id="product-sku"></div>
+                                <div class="inline-pill" id="product-status"></div>
+                            </div>
+
+                            <p class="detail-copy" id="product-short-description"></p>
+                            <div class="detail-copy" id="product-description"></div>
+
+                            <div class="product-benefits">
+                                <div class="product-benefit">
+                                    <strong>Thiết kế florist curated</strong>
+                                    <span>Visual và mood được build theo phong cách boutique premium.</span>
+                                </div>
+                                <div class="product-benefit">
+                                    <strong>Phù hợp làm quà tặng</strong>
+                                    <span>Bố cục và copy đang hướng tới trải nghiệm gifting thay vì catalog khô cứng.</span>
+                                </div>
+                                <div class="product-benefit">
+                                    <strong>Sẵn sàng nối checkout</strong>
+                                    <span>Khối thông tin hiện tại đủ sạch để gắn add-to-cart và order flow sau này.</span>
+                                </div>
+                            </div>
+
+                            <div class="product-actions">
+                                <a class="button button--primary" href="/storefront/products/">Xem thêm sản phẩm</a>
+                                <button class="button button--ghost" type="button">Thêm vào wishlist</button>
+                            </div>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="related-band fade-in-up delay-2">
+                    <div>
+                        <span class="eyebrow">Storefront note</span>
+                        <h2 class="section-title">Product detail giờ đã giống một trang bán hàng thật hơn</h2>
+                        <p class="section-copy">Gallery lớn bên trái, thông tin quyết định mua hàng bên phải, và trust blocks đặt ngay dưới phần mô tả để tăng cảm giác chuyên nghiệp.</p>
+                    </div>
+                </section>
+
+                <section class="related-products-section fade-in-up delay-3">
+                    <div class="section-heading">
+                        <span class="eyebrow">Related designs</span>
+                        <h2 class="section-title">Những thiết kế khác có thể khách hàng sẽ thích</h2>
+                        <p class="section-copy">Block này giúp product detail có chiều sâu hơn và chuẩn bị rất tốt cho flow cross-sell sau này.</p>
+                    </div>
+
+                    <div id="related-products-state" class="data-state">Đang lấy sản phẩm gợi ý...</div>
+                    <div id="related-products-list" class="catalog-grid catalog-grid--luxury" hidden></div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <div class="site-container">
+                <div class="site-footer__card">
+                    <div class="footer-grid">
+                        <div>
+                            <h3 class="footer-title">API-first detail page</h3>
+                            <p class="footer-copy">URL chi tiết đang dùng query param `slug` để frontend tự resolve dữ liệu từ `/api/products/{slug}`.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="/assets/js/kf-common.js"></script>
+    <script src="/assets/js/storefront-product.js"></script>
+</body>
+</html>
